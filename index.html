@@ -1289,7 +1289,7 @@ function fmtDate(iso){
 }
 function fmtDateShort(iso){ var p=iso.split('-'); return p[2]+'/'+p[1]; }
 
-var BUILD='2026-11-22b'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
+var BUILD='2026-12-07a'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
 function renderNav(){
   var bv=document.getElementById('buildVer'); if(bv) bv.textContent='build '+BUILD;
   var n=document.getElementById('nav');
@@ -2722,6 +2722,26 @@ function viewHistorico(){
     h+='</div>';
   }
   h+='</div>';
+
+  // resumo: colocações finais de temporada (1º/2º/3º) por jogador
+  var finTally={}, fi, fj;
+  for(fi=0;fi<HIST_PODIUMS.length;fi++){
+    for(fj=0;fj<3;fj++){
+      var fn2=HIST_PODIUMS[fi].p[fj]; if(!fn2) continue;
+      if(!finTally[fn2]) finTally[fn2]=[0,0,0];
+      finTally[fn2][fj]++;
+    }
+  }
+  var finArr=[], fk; for(fk in finTally){ finArr.push({n:fk, c:finTally[fk], tot:finTally[fk][0]+finTally[fk][1]+finTally[fk][2]}); }
+  finArr.sort(function(a,b){ return (b.c[0]-a.c[0]) || (b.c[1]-a.c[1]) || (b.c[2]-a.c[2]) || (b.tot-a.tot) || (a.n<b.n?-1:1); });
+  h+='<div class="panel"><div class="eyebrow">Resumo</div><h2>Pódios de temporada por jogador</h2>';
+  h+='<div class="muted" style="margin:-8px 0 10px">Quantas vezes cada um terminou uma temporada em 1º, 2º ou 3º lugar ('+HIST_PODIUMS.length+' temporadas encerradas).</div>';
+  h+='<div class="tblwrap"><table><thead><tr><th>#</th><th>Jogador</th><th class="ctr">&#129351; 1º</th><th class="ctr">&#129352; 2º</th><th class="ctr">&#129353; 3º</th><th class="num">Total</th></tr></thead><tbody>';
+  for(fi=0;fi<finArr.length;fi++){
+    var fr=finArr[fi];
+    h+='<tr><td>'+(fi+1)+'</td><td><b>'+fr.n+'</b></td><td class="ctr">'+(fr.c[0]||'–')+'</td><td class="ctr">'+(fr.c[1]||'–')+'</td><td class="ctr">'+(fr.c[2]||'–')+'</td><td class="num"><b>'+fr.tot+'</b></td></tr>';
+  }
+  h+='</tbody></table></div></div>';
 
   // ranking histórico de pontos
   h+='<div class="panel"><div class="eyebrow">Ranking hist\u00f3rico</div><h2>Pontos acumulados (all-time)</h2>';
