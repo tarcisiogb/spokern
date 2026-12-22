@@ -432,6 +432,7 @@ var CONFIG = {
   end:   '2026-12-20',
   rounds: 23,
   churrascoTotal: 1500,
+  adminPct: 0.05, // administração: % retirado do pote do campeonato (20% menos churrasco) antes da premiação final
   churrasco: true, // false = semestre sem caixa do churrasco: os 20% vão inteiros para o pote do campeonato (distribuído pelo quinhão de cada premiado)
   pointsByPos: {1:23,2:18,3:15,4:12,5:10,6:8,7:6,8:4},
   // valor marginal de cada entrada (cacife). índice 0 = 1ª entrada.
@@ -1143,7 +1144,8 @@ function seasonPots(){
     var f=etapaFinance(ETAPAS[i]);
     premio+=f.potePremio; churr+=f.churrasco; arrec+=f.pote;
   }
-  return {premio:premio, churrasco:churr, arrecadado:arrec};
+  var admin=premio*(CONFIG.adminPct||0);
+  return {premio:premio, admin:admin, premioLiq:premio-admin, churrasco:churr, arrecadado:arrec};
 }
 
 /* ============================================================
@@ -1290,7 +1292,7 @@ function fmtDate(iso){
 }
 function fmtDateShort(iso){ var p=iso.split('-'); return p[2]+'/'+p[1]; }
 
-var BUILD='2026-12-22a'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
+var BUILD='2026-12-22b'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
 function renderNav(){
   var bv=document.getElementById('buildVer'); if(bv) bv.textContent='build '+BUILD;
   var n=document.getElementById('nav');
@@ -1509,7 +1511,7 @@ function buildResumoPoster(idx){
   var ks=[1,2,3,4,5,6,7,8];
   for(i=0;i<ks.length;i++){
     var pos=ks[i], who=arr[pos-1]?arr[pos-1].name:'\u2014';
-    var val=pots.premio*(CONFIG.finalSplit[pos]||0);
+    var val=pots.premioLiq*(CONFIG.finalSplit[pos]||0);
     h+='<tr><td>'+pos+'\u00ba</td><td>'+who+'</td><td class="ctr">'+(CONFIG.finalSplit[pos]*100)+'%</td><td class="ctr"><b>'+money(val)+'</b></td></tr>';
   }
   h+='</tbody></table>';
@@ -1643,7 +1645,7 @@ function buildCelebratePoster(){
     var podium=[1,2,3].map(function(pos){
       var p=arr[pos-1];
       if(!p) return null;
-      var val=pots.premio*(CONFIG.finalSplit[pos]||0);
+      var val=pots.premioLiq*(CONFIG.finalSplit[pos]||0);
       return {name:p.name, amount:money(val), pts:p.total};
     });
     if(podium[0]) rows+=celPersonRow('1\u00ba lugar','&#129351;',podium[0].name,podium[0].pts,podium[0].amount,true);
@@ -2042,6 +2044,7 @@ function viewTesouraria(){
   h+='<h2 style="color:var(--bone)">Os potes</h2>';
   h+='<div class="stats">';
   h+='<div class="stat"><div class="k">Pote campeonato</div><div class="v brass">'+money(pots.premio)+'</div></div>';
+  h+='<div class="stat"><div class="k">Administra\u00e7\u00e3o ('+Math.round((CONFIG.adminPct||0)*100)+'%)</div><div class="v">'+money(pots.admin)+'</div></div>';
   h+='<div class="stat"><div class="k">Vaquinha churrasco</div><div class="v">'+(CONFIG.churrasco===false?'&mdash;':money(pots.churrasco))+'</div></div>';
   h+='<div class="stat"><div class="k">Arrecadado (total)</div><div class="v">'+money(pots.arrecadado)+'</div></div>';
   h+='<div class="stat"><div class="k">Etapas</div><div class="v">'+ETAPAS.length+'<span style="font-size:14px;color:var(--sage)">/'+CONFIG.rounds+'</span></div></div>';
@@ -2061,10 +2064,11 @@ function viewTesouraria(){
   h+='<div class="panel">';
   h+='<div class="eyebrow">Se a temporada acabasse hoje</div>';
   h+='<h2>Pr\u00e9via da premia\u00e7\u00e3o</h2>';
+  h+='<div class="muted" style="margin:-8px 0 10px">Pote do campeonato '+money(pots.premio)+' &minus; administra\u00e7\u00e3o ('+Math.round((CONFIG.adminPct||0)*100)+'%) '+money(pots.admin)+' = <b>'+money(pots.premioLiq)+'</b> a distribuir</div>';
   var i, ks=[1,2,3,4,5,6,7,8];
   for(i=0;i<ks.length;i++){
     var pos=ks[i];
-    var val=pots.premio*CONFIG.finalSplit[pos];
+    var val=pots.premioLiq*CONFIG.finalSplit[pos];
     var who = arr[pos-1] ? arr[pos-1].name : '&mdash;';
     h+='<div class="pill-line"><span><b style="color:var(--brass-deep)">'+pos+'\u00ba</b> &nbsp;'+who+' <span class="muted">('+(CONFIG.finalSplit[pos]*100)+'%)</span></span><b>'+money(val)+'</b></div>';
   }
@@ -2072,7 +2076,7 @@ function viewTesouraria(){
 
   // ganho efetivo
   var pmap={};
-  for(i=0;i<arr.length && i<8;i++){ pmap[arr[i].name]=pots.premio*CONFIG.finalSplit[i+1]; }
+  for(i=0;i<arr.length && i<8;i++){ pmap[arr[i].name]=pots.premioLiq*CONFIG.finalSplit[i+1]; }
   h+='<div class="panel">';
   h+='<div class="eyebrow">Ganho efetivo na temporada</div>';
   h+='<h2>Est\u00e1 no lucro ou no preju\u00edzo?</h2>';
@@ -2540,7 +2544,7 @@ function viewRegras(){
      (CONFIG.churrasco===false ? '<li>20% restante vai inteiro para o pote do campeonato (sem caixa do churrasco neste semestre)</li>' : '<li>20% restante vai para o pote final &mdash; sendo <b>'+money(CHURRASCO_PER_ETAPA)+'</b> fixos para o churrasco (1/23 de R$1.500) e o resto para o pote do campeonato</li>')+
      '</ul></div>';
 
-  h+='<div class="rule-block"><h3>&#127942; Premia\u00e7\u00e3o final</h3><p>O pote do campeonato acumulado \u00e9 dividido entre os 8 melhores:</p><ul>';
+  h+='<div class="rule-block"><h3>&#127942; Premia\u00e7\u00e3o final</h3><p>Do pote do campeonato acumulado'+(CONFIG.churrasco===false?'':' (j\u00e1 sem o churrasco)')+' sai primeiro a <b>administra\u00e7\u00e3o de '+Math.round((CONFIG.adminPct||0)*100)+'%</b>; o restante \u00e9 dividido entre os 8 melhores:</p><ul>';
   var fs=[1,2,3,4,5,6,7,8];
   for(i=0;i<fs.length;i++) h+='<li>'+fs[i]+'\u00ba &middot; '+(CONFIG.finalSplit[fs[i]]*100)+'% da premia\u00e7\u00e3o</li>';
   h+='</ul></div>';
