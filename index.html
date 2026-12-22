@@ -432,6 +432,7 @@ var CONFIG = {
   end:   '2026-12-20',
   rounds: 23,
   churrascoTotal: 1500,
+  churrasco: true, // false = semestre sem caixa do churrasco: os 20% vão inteiros para o pote do campeonato (distribuído pelo quinhão de cada premiado)
   pointsByPos: {1:23,2:18,3:15,4:12,5:10,6:8,7:6,8:4},
   // valor marginal de cada entrada (cacife). índice 0 = 1ª entrada.
   buyinScale: [70,80,150,150,150,150,200],
@@ -882,7 +883,7 @@ function etapaFinance(etapa){
   }
   var rebuys = entriesTotal - playersCount;
   var twenty = pote*0.20;
-  var churrasco = Math.min(CHURRASCO_PER_ETAPA, twenty);
+  var churrasco = CONFIG.churrasco===false ? 0 : Math.min(CHURRASCO_PER_ETAPA, twenty);
   var potePremio = Math.max(0, twenty - churrasco);
   var prize1 = pote*0.60;
   var prize2 = pote*0.20;
@@ -1289,7 +1290,7 @@ function fmtDate(iso){
 }
 function fmtDateShort(iso){ var p=iso.split('-'); return p[2]+'/'+p[1]; }
 
-var BUILD='2026-12-21a'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
+var BUILD='2026-12-22a'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
 function renderNav(){
   var bv=document.getElementById('buildVer'); if(bv) bv.textContent='build '+BUILD;
   var n=document.getElementById('nav');
@@ -1489,7 +1490,7 @@ function buildResumoPoster(idx){
 
   h+='<div class="cel-resumo-stats">';
   h+='<div class="cel-rstat"><div class="k">Pote Campeonato</div><div class="v">'+money(pots.premio)+'</div></div>';
-  h+='<div class="cel-rstat"><div class="k">Vaquinha Churrasco</div><div class="v">'+money(pots.churrasco)+'</div></div>';
+  if(CONFIG.churrasco!==false) h+='<div class="cel-rstat"><div class="k">Vaquinha Churrasco</div><div class="v">'+money(pots.churrasco)+'</div></div>';
   h+='<div class="cel-rstat"><div class="k">Arrecadado na etapa</div><div class="v">'+money(f.pote)+'</div></div>';
   h+='</div>';
 
@@ -1558,7 +1559,7 @@ function buildEvolucaoPoster(idx){
 
   h+='<div class="cel-plan-headbar">';
   h+='<div class="cel-plan-hbox"><div class="lbl">Pote Campeonato</div><div class="val">'+money(pots.premio)+'</div></div>';
-  h+='<div class="cel-plan-hbox"><div class="lbl">Vaquinha Churrasco</div><div class="val">'+money(pots.churrasco)+'</div></div>';
+  if(CONFIG.churrasco!==false) h+='<div class="cel-plan-hbox"><div class="lbl">Vaquinha Churrasco</div><div class="val">'+money(pots.churrasco)+'</div></div>';
   h+='</div>';
 
   h+='<div class="cel-plan-tblwrap"><table class="cel-plantable"><thead>';
@@ -2041,14 +2042,19 @@ function viewTesouraria(){
   h+='<h2 style="color:var(--bone)">Os potes</h2>';
   h+='<div class="stats">';
   h+='<div class="stat"><div class="k">Pote campeonato</div><div class="v brass">'+money(pots.premio)+'</div></div>';
-  h+='<div class="stat"><div class="k">Vaquinha churrasco</div><div class="v">'+money(pots.churrasco)+'</div></div>';
+  h+='<div class="stat"><div class="k">Vaquinha churrasco</div><div class="v">'+(CONFIG.churrasco===false?'&mdash;':money(pots.churrasco))+'</div></div>';
   h+='<div class="stat"><div class="k">Arrecadado (total)</div><div class="v">'+money(pots.arrecadado)+'</div></div>';
   h+='<div class="stat"><div class="k">Etapas</div><div class="v">'+ETAPAS.length+'<span style="font-size:14px;color:var(--sage)">/'+CONFIG.rounds+'</span></div></div>';
   h+='</div>';
   h+='<div class="hr"></div>';
-  h+='<div class="eyebrow">Churrasco &middot; '+money(CHURRASCO_PER_ETAPA)+' por etapa</div>';
-  h+='<div class="prog"><i style="width:'+churrPct+'%"></i></div>';
-  h+='<div class="muted">'+money(pots.churrasco)+' de '+money(CONFIG.churrascoTotal)+' &middot; acumula 1/23 a cada domingo</div>';
+  if(CONFIG.churrasco===false){
+    h+='<div class="eyebrow">Churrasco</div>';
+    h+='<div class="muted">Sem caixa do churrasco neste semestre &mdash; os 20% de cada etapa v\u00e3o inteiros para o pote do campeonato e s\u00e3o distribu\u00eddos pelo quinh\u00e3o de cada premiado.</div>';
+  } else {
+    h+='<div class="eyebrow">Churrasco &middot; '+money(CHURRASCO_PER_ETAPA)+' por etapa</div>';
+    h+='<div class="prog"><i style="width:'+churrPct+'%"></i></div>';
+    h+='<div class="muted">'+money(pots.churrasco)+' de '+money(CONFIG.churrascoTotal)+' &middot; acumula 1/23 a cada domingo</div>';
+  }
   h+='</div>';
 
   // prévia premiação final
@@ -2095,7 +2101,7 @@ function viewPagamentos(){
   h+='<div class="panel dark">';
   h+='<div class="eyebrow">Controle de pagamentos</div><h2 style="color:var(--bone)">Fechamento das etapas</h2>';
   h+='<div class="muted" style="margin:-8px 0 12px">Prazo: ter\u00e7a-feira seguinte \u00e0 etapa. Cada dia de atraso tira <b style="color:#e0968b">5 pontos</b> do jogador.</div>';
-  h+='<div class="muted" style="margin-bottom:12px">O <b>1\u00ba colocado</b> fica com o pote da noite e \u00e9 respons\u00e1vel por repassar o churrasco + pote campeonato (20%) e o pr\u00eamio do <b>2\u00ba colocado</b> \u2014 mesmo antes de receber dos demais jogadores.</div>';
+  h+='<div class="muted" style="margin-bottom:12px">O <b>1\u00ba colocado</b> fica com o pote da noite e \u00e9 respons\u00e1vel por repassar '+(CONFIG.churrasco===false?'o pote campeonato (20%)':'o churrasco + pote campeonato (20%)')+' e o pr\u00eamio do <b>2\u00ba colocado</b> \u2014 mesmo antes de receber dos demais jogadores.</div>';
   h+='<div class="stats">';
   h+='<div class="stat"><div class="k">Etapas fechadas</div><div class="v brass">'+closed+'</div></div>';
   h+='<div class="stat"><div class="k">Em aberto</div><div class="v'+(open>0?' red':'')+'">'+open+'</div></div>';
@@ -2119,7 +2125,7 @@ function viewPagamentos(){
       if(f.winner){
         var payPote=e.pay?e.pay['_pote_']:null, paidPote=payPote&&payPote.paid;
         var stPote = paidPote ? '<span style="color:#1f7a4d;font-weight:600">Pago '+fmtDateShort(payPote.date)+'</span>' : '<span style="color:var(--red);font-weight:600">Pendente</span>';
-        h+='<tr><td>&#129351; '+f.winner.name+'</td><td class="ctr">Pote (churrasco + campeonato)</td><td class="ctr">'+money(f.churrasco+f.potePremio)+'</td><td class="ctr">'+stPote+'</td>';
+        h+='<tr><td>&#129351; '+f.winner.name+'</td><td class="ctr">'+(CONFIG.churrasco===false?'Pote (campeonato)':'Pote (churrasco + campeonato)')+'</td><td class="ctr">'+money(f.churrasco+f.potePremio)+'</td><td class="ctr">'+stPote+'</td>';
         if(STATE.isAdmin) h+=payActionCell('etapa',i,'_pote_',paidPote,'Pote: '+f.winner.name);
         h+='</tr>';
       }
@@ -2136,7 +2142,7 @@ function viewPagamentos(){
         h+='</tr>';
       }
       h+='</tbody></table></div>';
-      h+='<div class="muted" style="margin:8px 0 12px">O 1\u00ba colocado fica com o pote da noite e \u00e9 respons\u00e1vel por repassar os 20% (churrasco + pote campeonato) e o pr\u00eamio do 2\u00ba \u2014 mesmo antes de receber dos demais.</div>';
+      h+='<div class="muted" style="margin:8px 0 12px">O 1\u00ba colocado fica com o pote da noite e \u00e9 respons\u00e1vel por repassar os 20% ('+(CONFIG.churrasco===false?'pote campeonato':'churrasco + pote campeonato')+') e o pr\u00eamio do 2\u00ba \u2014 mesmo antes de receber dos demais.</div>';
     }
     h+='<div class="tblwrap"><table><thead><tr><th>Jogador</th><th class="ctr">Deve</th><th class="ctr">Status</th><th class="ctr">Multa</th>'+(STATE.isAdmin?'<th></th>':'')+'</tr></thead><tbody>';
     for(j=0;j<e.results.length;j++){
@@ -2531,7 +2537,7 @@ function viewRegras(){
   h+='<div class="rule-block"><h3>&#9824; Divis\u00e3o do pote de cada etapa</h3><ul>'+
      '<li>1\u00ba colocado: <b>60%</b> do pote do dia</li>'+
      '<li>2\u00ba colocado: <b>20%</b> do pote do dia</li>'+
-     '<li>20% restante vai para o pote final &mdash; sendo <b>'+money(CHURRASCO_PER_ETAPA)+'</b> fixos para o churrasco (1/23 de R$1.500) e o resto para o pote do campeonato</li>'+
+     (CONFIG.churrasco===false ? '<li>20% restante vai inteiro para o pote do campeonato (sem caixa do churrasco neste semestre)</li>' : '<li>20% restante vai para o pote final &mdash; sendo <b>'+money(CHURRASCO_PER_ETAPA)+'</b> fixos para o churrasco (1/23 de R$1.500) e o resto para o pote do campeonato</li>')+
      '</ul></div>';
 
   h+='<div class="rule-block"><h3>&#127942; Premia\u00e7\u00e3o final</h3><p>O pote do campeonato acumulado \u00e9 dividido entre os 8 melhores:</p><ul>';
@@ -3127,6 +3133,11 @@ function viewAdmin(){
 
     h+='<div class="panel dark"><div class="eyebrow">Ciclo de temporadas</div><h2 style="color:var(--bone)">'+CONFIG.seasonName+'</h2>';
     h+='<div class="muted">'+fmtDate(CONFIG.start)+' \u2192 '+fmtDate(CONFIG.end)+' &middot; '+ETAPAS.length+' '+pluralS(ETAPAS.length,'etapa lan\u00e7ada','etapas lan\u00e7adas')+'</div>';
+    var churrOn=(CONFIG.churrasco!==false);
+    h+='<div class="hr"></div><div class="eyebrow">Premia\u00e7\u00e3o deste semestre</div>';
+    h+='<div class="muted" style="margin-bottom:8px">Caixa do churrasco: <b style="color:var(--bone)">'+(churrOn?'LIGADO':'DESLIGADO')+'</b>. '+(churrOn?'Cada etapa separa '+money(CHURRASCO_PER_ETAPA)+' para o churrasco e o resto vai para o pote do campeonato.':'Os 20% de cada etapa v\u00e3o inteiros para o pote do campeonato e s\u00e3o distribu\u00eddos pelo quinh\u00e3o de cada premiado (40/25/10/8/6/5/4/2%).')+'</div>';
+    h+='<div class="row-flex"><button class="btn ghost" onclick="toggleChurrasco()">'+(churrOn?'Desligar caixa do churrasco':'Ligar caixa do churrasco')+'</button></div>';
+    h+='<div class="hr"></div>';
     h+='<div class="row-flex" style="margin-top:12px">';
     h+='<button class="btn" onclick="openNewSeason()">&#127942; Nova Temporada</button>';
     h+='<button class="btn ghost" onclick="openSeasonBrowser()">&#128193; Consultar temporada</button>';
@@ -3356,6 +3367,7 @@ function loadConfig(){
       if(d.start) CONFIG.start=d.start;
       if(d.end) CONFIG.end=d.end;
       if(d.rounds) CONFIG.rounds=d.rounds;
+      CONFIG.churrasco = (d.churrasco!==false);
     }
     render();
   }).catch(function(){ render(); });
@@ -3572,6 +3584,16 @@ function seasonEtapaTallies(etapas){
   }
   return {c:c, mf:mf};
 }
+function toggleChurrasco(){
+  if(DEMO_MODE){ alert('Configure o Firebase primeiro.'); return; }
+  var next=!(CONFIG.churrasco!==false);
+  var msg = next ? 'Ligar o caixa do churrasco? Cada etapa volta a separar '+money(CHURRASCO_PER_ETAPA)+' para o churrasco e o pote do campeonato diminui (recalcula a temporada inteira).'
+                 : 'Desligar o caixa do churrasco? O valor do churrasco passa para o pote do campeonato e \u00e9 distribu\u00eddo proporcionalmente ao quinh\u00e3o de cada premiado (recalcula a temporada inteira).';
+  if(!confirm(msg)) return;
+  db.collection('config').doc('current').set({churrasco:next},{merge:true}).then(function(){
+    CONFIG.churrasco=next; render();
+  }).catch(function(e){ alert('Erro ao salvar: '+e.message); });
+}
 function openNewSeason(){
   if(DEMO_MODE){ alert('Configure o Firebase primeiro.'); return; }
   var h='<h3>&#127942; Fechar temporada e come\u00e7ar a pr\u00f3xima</h3>';
@@ -3579,6 +3601,7 @@ function openNewSeason(){
   h+='<div class="field"><label>Nome da nova temporada</label><input id="nsName" placeholder="Ex: 1\u00ba Sem 2027"></div>';
   h+='<div class="field"><label>Data de in\u00edcio</label><input id="nsStart" type="date"></div>';
   h+='<div class="field"><label>Data de fim</label><input id="nsEnd" type="date"></div>';
+  h+='<div class="field"><label style="display:flex;align-items:center;gap:8px"><input id="nsChurr" type="checkbox" checked style="width:auto"> Ter caixa do churrasco neste semestre</label><div class="muted" style="margin-top:4px">Desmarcado: os 20% de cada etapa v\u00e3o inteiros para o pote do campeonato.</div></div>';
   h+='<div class="row-flex"><button class="btn" onclick="confirmNewSeason()">Arquivar e come\u00e7ar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>';
   openModal(h);
 }
@@ -3586,6 +3609,7 @@ function confirmNewSeason(){
   var name=document.getElementById('nsName').value.trim();
   var start=document.getElementById('nsStart').value;
   var end=document.getElementById('nsEnd').value;
+  var nsChurr=document.getElementById('nsChurr') ? document.getElementById('nsChurr').checked : true;
   if(!name || !start || !end){ alert('Preencha nome, in\u00edcio e fim da nova temporada.'); return; }
   if(ETAPAS.length===0){ alert('N\u00e3o h\u00e1 etapas lan\u00e7adas nesta temporada para arquivar.'); return; }
   if(!confirm('Confirma o fechamento de "'+CONFIG.seasonName+'" ('+ETAPAS.length+' etapas) e in\u00edcio de "'+name+'"? Essa a\u00e7\u00e3o arquiva os dados atuais e zera a tela.')) return;
@@ -3604,7 +3628,7 @@ function confirmNewSeason(){
     batch.set(ref, copy);
   }
   batch.set(db.collection('seasons').doc(closingId), {
-    name:closingName, start:CONFIG.start, end:CONFIG.end, rounds:ETAPAS.length, closedAt:new Date().toISOString()
+    name:closingName, start:CONFIG.start, end:CONFIG.end, rounds:ETAPAS.length, churrasco:(CONFIG.churrasco!==false), closedAt:new Date().toISOString()
   });
   batch.commit().then(function(){
     // 2) soma no histórico permanente (o que dá pra somar com exatidão)
@@ -3654,9 +3678,9 @@ function confirmNewSeason(){
     return delBatch.commit();
   }).then(function(){
     // 4) configura a nova temporada
-    return db.collection('config').doc('current').set({seasonName:name, start:start, end:end, rounds:CONFIG.rounds});
+    return db.collection('config').doc('current').set({seasonName:name, start:start, end:end, rounds:CONFIG.rounds, churrasco:nsChurr});
   }).then(function(){
-    CONFIG.seasonName=name; CONFIG.start=start; CONFIG.end=end;
+    CONFIG.seasonName=name; CONFIG.start=start; CONFIG.end=end; CONFIG.churrasco=nsChurr;
     closeModal();
     alert('Temporada "'+closingName+'" arquivada. Bem-vindo \u00e0 "'+name+'"!');
     loadAll(); loadSeasonsList();
