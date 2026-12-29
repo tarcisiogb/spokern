@@ -1300,7 +1300,7 @@ function fmtDate(iso){
 }
 function fmtDateShort(iso){ var p=iso.split('-'); return p[2]+'/'+p[1]; }
 
-var BUILD='2026-12-22c'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
+var BUILD='2026-12-29a'; // selo de build (padr\u00e3o dos outros apps): data + letra; incrementar a cada publica\u00e7\u00e3o
 function renderNav(){
   var bv=document.getElementById('buildVer'); if(bv) bv.textContent='build '+BUILD;
   var n=document.getElementById('nav');
@@ -1324,6 +1324,7 @@ function render(){
   if(ov){ ov.style.display='none'; ov.innerHTML=''; }
   var wrapEl=document.getElementById('view').parentNode;
   if(wrapEl){ wrapEl.style.display=''; }
+  var hs=document.getElementById('hSeason'); if(hs) hs.textContent=CONFIG.seasonName;
   document.getElementById('hDates').innerHTML = fmtDate(CONFIG.start)+' &rarr; '+fmtDate(CONFIG.end);
   renderNav();
   var v=document.getElementById('view'), h='';
@@ -3151,6 +3152,8 @@ function viewAdmin(){
     h+='<div class="row-flex"><button class="btn ghost" onclick="toggleChurrasco()">'+(churrOn?'Desligar caixa do churrasco':'Ligar caixa do churrasco')+'</button></div>';
     h+='<div class="hr"></div>';
     h+='<div class="row-flex" style="margin-top:12px">';
+    h+='<button class="btn ghost" onclick="openEditSeason()">&#9998;&#65039; Editar nome e datas</button>';
+    h+='</div><div class="row-flex" style="margin-top:12px">';
     h+='<button class="btn" onclick="openNewSeason()">&#127942; Nova Temporada</button>';
     h+='<button class="btn ghost" onclick="openSeasonBrowser()">&#128193; Consultar temporada</button>';
     h+='</div>';
@@ -3606,11 +3609,32 @@ function toggleChurrasco(){
     CONFIG.churrasco=next; render();
   }).catch(function(e){ alert('Erro ao salvar: '+e.message); });
 }
+function openEditSeason(){
+  if(DEMO_MODE){ alert('Configure o Firebase primeiro.'); return; }
+  var h='<h3>&#9998;&#65039; Editar temporada atual</h3>';
+  h+='<div class="muted" style="margin-bottom:12px">Muda s\u00f3 o nome e as datas de exibi\u00e7\u00e3o. As etapas j\u00e1 lan\u00e7adas ('+ETAPAS.length+') n\u00e3o s\u00e3o afetadas.</div>';
+  h+='<div class="field"><label>Nome da temporada</label><input id="esName" value="'+String(CONFIG.seasonName).replace(/"/g,'&quot;')+'" placeholder="Ex: 1\u00ba Semestre 2027"></div>';
+  h+='<div class="field"><label>Data de in\u00edcio</label><input id="esStart" type="date" value="'+CONFIG.start+'"></div>';
+  h+='<div class="field"><label>Data de fim</label><input id="esEnd" type="date" value="'+CONFIG.end+'"></div>';
+  h+='<div class="row-flex"><button class="btn" onclick="saveEditSeason()">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>';
+  openModal(h);
+}
+function saveEditSeason(){
+  var name=document.getElementById('esName').value.trim();
+  var start=document.getElementById('esStart').value;
+  var end=document.getElementById('esEnd').value;
+  if(!name || !start || !end){ alert('Preencha nome, in\u00edcio e fim.'); return; }
+  if(end<start){ alert('A data de fim \u00e9 anterior ao in\u00edcio.'); return; }
+  db.collection('config').doc('current').set({seasonName:name, start:start, end:end},{merge:true}).then(function(){
+    CONFIG.seasonName=name; CONFIG.start=start; CONFIG.end=end;
+    closeModal(); render();
+  }).catch(function(e){ alert('Erro ao salvar: '+e.message); });
+}
 function openNewSeason(){
   if(DEMO_MODE){ alert('Configure o Firebase primeiro.'); return; }
   var h='<h3>&#127942; Fechar temporada e come\u00e7ar a pr\u00f3xima</h3>';
   h+='<div class="muted" style="margin-bottom:12px">Isso arquiva as '+ETAPAS.length+' etapas da temporada atual ('+CONFIG.seasonName+'), soma p\u00f3dio/pontos/premia\u00e7\u00e3o no hist\u00f3rico permanente, e zera a tela para a pr\u00f3xima temporada.</div>';
-  h+='<div class="field"><label>Nome da nova temporada</label><input id="nsName" placeholder="Ex: 1\u00ba Sem 2027"></div>';
+  h+='<div class="field"><label>Nome da nova temporada</label><input id="nsName" placeholder="Ex: 1\u00ba Semestre 2027"></div>';
   h+='<div class="field"><label>Data de in\u00edcio</label><input id="nsStart" type="date"></div>';
   h+='<div class="field"><label>Data de fim</label><input id="nsEnd" type="date"></div>';
   h+='<div class="field"><label style="display:flex;align-items:center;gap:8px"><input id="nsChurr" type="checkbox" checked style="width:auto"> Ter caixa do churrasco neste semestre</label><div class="muted" style="margin-top:4px">Desmarcado: os 20% de cada etapa v\u00e3o inteiros para o pote do campeonato.</div></div>';
